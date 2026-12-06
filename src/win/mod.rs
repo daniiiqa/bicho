@@ -417,6 +417,8 @@ pub(crate) struct App {
     avisada: Option<String>,
     actualizando: bool,
     cada_revisa: f32,
+    /// cuándo volver a ver las pantallas y la barra de tareas
+    cada_barra: f32,
     /// la etiqueta con el nombre de alguno
     etiqueta: Option<etiqueta::Etiqueta>,
 }
@@ -503,6 +505,7 @@ fn vive(pets: &[String]) -> Result<(), String> {
             avisada: None,
             actualizando: false,
             cada_revisa: 30.0,
+            cada_barra: 0.0,
             etiqueta: None,
         };
         app.crea();
@@ -975,6 +978,7 @@ impl App {
         self.ultimo = Instant::now();
         self.cada_mundo -= dt;
         self.cada_resto -= dt;
+        self.cada_barra -= dt;
         self.cada_contraste -= dt;
         self.se_movio = (self.se_movio - dt).max(0.0);
         let mut noche = None;
@@ -982,6 +986,11 @@ impl App {
             self.cada_resto = 0.4;
             noche = Some(es_de_noche());
             self.resto();
+        }
+        // la barra en auto-ocultar sale y se esconde rápido
+        if self.cada_barra <= 0.0 {
+            self.cada_barra = 0.08;
+            self.revisa_pantallas();
         }
         self.cursor_px = escritorio::cursor();
         self.tick_travesuras(dt);
@@ -1071,10 +1080,9 @@ impl App {
         self.tick_etiqueta(dt);
     }
 
-    /// Lo que no urge (cada 0.4 s): las pantallas, los colores, la pantalla
-    /// completa, la música y la versión nueva.
-    fn resto(&mut self) {
-        // conectaste o quitaste una pantalla, cambiaste la escala o la barra
+    /// Conectaste o quitaste una pantalla, cambiaste la escala, o la barra de
+    /// tareas salió o se escondió (auto-ocultar: se suben en ella)
+    fn revisa_pantallas(&mut self) {
         let ps = escritorio::pantallas();
         if ps != self.pantallas && !ps.is_empty() {
             self.pantallas = ps;
@@ -1089,6 +1097,11 @@ impl App {
                 self.pon_lienzo(i);
             }
         }
+    }
+
+    /// Lo que no urge (cada 0.4 s): los colores, la pantalla
+    /// completa, la música y la versión nueva.
+    fn resto(&mut self) {
         let m = mtime(&colores_path());
         if m != self.colores_mtime {
             self.colores_mtime = m;

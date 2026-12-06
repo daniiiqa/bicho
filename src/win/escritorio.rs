@@ -88,7 +88,7 @@ pub(crate) fn pantallas() -> Vec<Pantalla> {
             let escala = (dx.max(96) as f32 / 96.0).max(1.0);
             let (m, t) = (info.rcMonitor, info.rcWork);
             // con la barra en auto-ocultar el área de trabajo es toda la
-            // pantalla: lo que mide la barra se ve en su ventana
+            // pantalla: dónde anda la barra se ve en su ventana
             let (barra_abajo, barra_arriba) = barras(&m);
             Some((
                 info.dwFlags & MONITORINFOF_PRIMARY != 0,
@@ -109,10 +109,9 @@ pub(crate) fn pantallas() -> Vec<Pantalla> {
     v.into_iter().map(|(_, p)| p).collect()
 }
 
-/// Lo que miden las barras de tareas pegadas abajo y arriba de esa pantalla
-/// (pixeles de verdad), aunque estén escondidas (auto-ocultar): escondida,
-/// la barra se sale casi toda por la orilla, pero sigue midiendo lo mismo.
-/// Así nunca caminan donde la barra va a salir (y los taparía).
+/// Lo que se ve de las barras de tareas pegadas abajo y arriba de esa
+/// pantalla (pixeles de verdad). En auto-ocultar, escondida se sale casi toda
+/// por la orilla: entonces caminan hasta abajo, y cuando sale, se suben en ella.
 fn barras(m: &RECT) -> (i32, i32) {
     let (mut abajo, mut arriba) = (0, 0);
     for clase in ["Shell_TrayWnd", "Shell_SecondaryTrayWnd"] {
@@ -133,9 +132,9 @@ fn barras(m: &RECT) -> (i32, i32) {
             }
             let medio = (m.top + m.bottom) / 2;
             if r.top >= medio && r.top <= m.bottom {
-                abajo = abajo.max(grueso);
+                abajo = abajo.max((m.bottom - r.top).clamp(0, grueso));
             } else if r.bottom <= medio && r.bottom >= m.top {
-                arriba = arriba.max(grueso);
+                arriba = arriba.max((r.bottom - m.top).clamp(0, grueso));
             }
         }
     }
